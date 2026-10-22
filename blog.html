@@ -22,6 +22,69 @@
 <div style="padding-left: 128px;">
 <h1>備忘録</h1>
 
+<h2><a href="/2026/10/22/roll-dice-agent-skill.html">エージェントスキルを試す</a></h2>
+2026-10-22
+<p>AIについて調べていると、スキルという機能を見かける。<a href="https://agentskills.io/home">Agent Skills</a>によると「AIエージェントに能力と専門知識を提供するための標準化した枠組み」とのこと。以前まではチャットによる対話で人が介在していたが、自律的なタスクの実行によって業務を自動化できるのだそうだ。<a href="https://agentskills.io/skill-creation/quickstart">Quickstart</a>にサイコロのスキル例があったので試した。</p>
+
+<p>適当な作業フォルダを作成してVS Codeで開き、<code class="language-plaintext highlighter-rouge">.agents/skills/roll-dice/SKILL.md</code>を新規作成した。</p>
+
+<div class="language-markdown highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nn">---</span>
+<span class="na">name</span><span class="pi">:</span> <span class="s">roll-dice</span>
+<span class="na">description</span><span class="pi">:</span> <span class="s">Roll dice using a random number generator. Use when asked to roll a die (d6, d20, etc.), roll dice, or generate a random dice roll.</span>
+<span class="nn">---</span>
+
+To roll a die, use the following command that generates a random number from 1
+to the given number of sides:
+
+<span class="p">```</span><span class="nl">bash
+</span><span class="nb">echo</span> <span class="k">$((</span>RANDOM <span class="o">%</span> &lt;sides&gt; <span class="o">+</span> <span class="m">1</span><span class="k">))</span>
+<span class="p">```</span>
+
+<span class="p">```</span><span class="nl">powershell
+</span><span class="n">Get-Random</span><span class="w"> </span><span class="nt">-Minimum</span><span class="w"> </span><span class="nx">1</span><span class="w"> </span><span class="nt">-Maximum</span><span class="w"> </span><span class="p">(</span><span class="err">&lt;</span><span class="n">sides</span><span class="err">&gt;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">1</span><span class="p">)</span>
+<span class="p">```</span>
+
+Replace <span class="sb">`&lt;sides&gt;`</span> with the number of sides on the die (e.g., 6 for a standard
+die, 20 for a d20).
+</code></pre></div></div>
+
+<p>バックエンドは<a href="https://llama.app/">llama.cpp</a>、モデルは<a href="https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF">ggml-org/gemma-4-E4B-it-GGUF</a>を実行した。</p>
+
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>llama serve <span class="nt">-hf</span> ggml-org/gemma-4-E4B-it-GGUF:Q4_0
+</code></pre></div></div>
+
+<p>VS Codeの言語モデルに以下を追加した。</p>
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">[</span><span class="w">
+	</span><span class="p">{</span><span class="w">
+		</span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"llama.cpp"</span><span class="p">,</span><span class="w">
+		</span><span class="nl">"vendor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"customendpoint"</span><span class="p">,</span><span class="w">
+		</span><span class="nl">"apiType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"chat-completions"</span><span class="p">,</span><span class="w">
+		</span><span class="nl">"models"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+			</span><span class="p">{</span><span class="w">
+				</span><span class="nl">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"</span><span class="p">,</span><span class="w">
+				</span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Gemma4 E4B"</span><span class="p">,</span><span class="w">
+				</span><span class="nl">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://localhost:8080/v1/chat/completions"</span><span class="p">,</span><span class="w">
+				</span><span class="nl">"toolCalling"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w">
+				</span><span class="nl">"vision"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w">
+				</span><span class="nl">"maxInputTokens"</span><span class="p">:</span><span class="w"> </span><span class="mi">128000</span><span class="p">,</span><span class="w">
+				</span><span class="nl">"maxOutputTokens"</span><span class="p">:</span><span class="w"> </span><span class="mi">16000</span><span class="w">
+			</span><span class="p">}</span><span class="w">
+		</span><span class="p">]</span><span class="w">
+	</span><span class="p">}</span><span class="w">
+</span><span class="p">]</span><span class="w">
+</span></code></pre></div></div>
+
+<p>チャットを開いて、モードをAgent、モデルにGemma4 E4Bを選択する。新規作成したroll-diceスキルが<code class="language-plaintext highlighter-rouge">/skills</code>で認識されていることを確認できた。</p>
+
+<p><img src="/assets/images/chat-skills.png" alt="chat-skills" />
+<img src="/assets/images/available-skills.png" alt="available-skills" /></p>
+
+<p>最後に「Roll a d20」でサイコロのスキルに基づいた返答が得られた。</p>
+
+<p><img src="/assets/images/chat-roll-a-d20.png" alt="chat-roll-a-d20" /></p>
+
+<hr>
+
 <h2><a href="/2026/09/23/run-ollama-on-gpu.html">GPUでOllamaを実行する</a></h2>
 2026-09-23
 <p>Ollamaを使用すると、CPUで処理されているためか動作が重く感じられる。モデルgemma4:e4bに質問「Why is the sky blue?」をすると、スループットは6.12 tk/sであった。動作状態を確認するとPROCESSOR項目がCPUで、プロセスもGPU 0%となっていた。</p>

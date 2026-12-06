@@ -1,0 +1,107 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Windowsで自動スリープと解除を実行する - ハルのホームページ</title>
+<link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body">
+<div style="position: fixed; width: 128px;">
+<nav>
+<ul>
+
+<li><a href="/">トップ</a>
+
+<li><a href="/blog.html">備忘録</a>
+
+<li><a href="/make.html">制作物</a>
+
+</ul>
+</nav>
+</div>
+<div style="padding-left: 128px;">
+<h1>Windowsで自動スリープと解除を実行する</h1>
+<p>
+  2026-12-06
+  
+  
+</p>
+
+<p>Windowsに常駐させたサービスがあり、日中にアクセスできるよう決まった時刻にスリープと解除を行いたい。ここでは夕刻17:00にスリープ状態になり、朝8:00に解除する設定例を記録しておく。</p>
+
+<h2 id="自動スリープの設定">自動スリープの設定</h2>
+<ol>
+  <li>検索フォームに「タスク スケジューラ」を入力</li>
+  <li>タスク スケジューラを開く</li>
+  <li>基本タスクの作成…を選択</li>
+</ol>
+
+<p>基本タスクの作成ウィザードに従って以下を設定する</p>
+
+<ul>
+  <li>名前: 自動スリープ</li>
+  <li>トリガー: 毎日</li>
+  <li>開始: 08:00:00</li>
+  <li>間隔: 1 日</li>
+  <li>操作: (●)プログラムの開始</li>
+  <li>プログラム/スクリプト: powershell.exe</li>
+  <li>引数の追加: -WindowStyle Hidden -Command “Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState(‘Suspend’, $false, $false)”</li>
+</ul>
+
+<h3 id="参考">参考</h3>
+<p><a href="https://learn.microsoft.com/ja-jp/dotnet/api/system.windows.forms.application.setsuspendstate?view=windowsdesktop-10.0">Application.SetSuspendState(PowerState, Boolean, Boolean) メソッド</a></p>
+
+<h2 id="スリープ解除の設定">スリープ解除の設定</h2>
+<p>同様に基本タスクの作成ウィザードに従って以下を設定する</p>
+
+<ul>
+  <li>名前: スリープの自動解除</li>
+  <li>トリガー: 毎日</li>
+  <li>開始: 17:00:00</li>
+  <li>間隔: 1 日</li>
+  <li>操作: (●)プログラムの開始</li>
+  <li>プログラム/スクリプト: cmd.exe</li>
+  <li>引数の追加: /C “echo wake-up”</li>
+</ul>
+
+<p>作成した「スリープの自動解除」のプロパティを開き、条件タブの「✅タスクを実行するためにスリープを解除する」にチェックを入れてOKする。</p>
+
+<h2 id="スリープ解除後に無操作でいるとスリープに入る動作を無効にする">スリープ解除後に無操作でいるとスリープに入る動作を無効にする</h2>
+<p>「スリープの自動解除」タスクによって設定した時刻に起動するが、PCを操作しないと2分後に再度スリープ状態になってしまうため、隠しオプション「システム無人スリープタイムアウト」を表示させて0分に設定する。</p>
+
+<ol>
+  <li>検索フォームに「レジストリ エディター」を入力</li>
+  <li>レジストリ エディターを開く</li>
+</ol>
+
+<p>以下のレジストリを修正する。</p>
+
+<ul>
+  <li>キー: コンピューター\HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\238c9fa8-0aad-41ed-83f4-97be242c8f20\7bc4a2f9-d8fc-4469-b07b-33eb785aaca0</li>
+  <li>値の名前: Attributes</li>
+  <li>値のデータ: 2</li>
+</ul>
+
+<ol>
+  <li>検索フォームに「電源プランの編集」を入力</li>
+  <li>電源プランの編集を開く</li>
+  <li>詳細な電源設定の変更</li>
+</ol>
+
+<p>スリープ項目を次のように設定する</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>- 次の時間が経過後スリープする
+    電源に接続（分）: 0
+- システム無人スリープ タイムアウト
+    電源に接続（分）: 0
+- スリープ解除タイマーの許可
+    電源に接続: 有効
+</code></pre></div></div>
+
+<h3 id="参考-1">参考</h3>
+<p><a href="https://zenn.dev/sion_pn/articles/c8cc446f518ef1">Windows 11でスリープを無効にしても、勝手にスリープに移行する問題の対処</a></p>
+
+<p>以上で自動的に8時に起動し17時にスリープするようになった。</p>
+
+</div>
+</body>
+</html>
